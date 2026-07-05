@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>老鼠人</title>
+    <style>
+:root {
+  color-scheme: dark;
+  --ink: #182027;
+  --paper: #fff8ea;
+  --cream: rgba(255, 248, 234, 0.92);
+  --dark: rgba(17, 24, 30, 0.78);
+  --line: rgba(255, 248, 234, 0.22);
+  --green: #2f8a78;
+  --red: #cf5148;
+  --gold: #efbd59;
+  --blue: #5d86a0;
+  --purple: #8c6aae;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #11181e;
+  font-family:
+    "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui,
+    sans-serif;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+.game-screen {
+  position: relative;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+  background: #11181e;
+}
+
+#gameCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.hud-top,
+.vitals,
+.quick-menu,
+.location-card,
+.action-wheel,
+.drawer-card,
+.touch-pad {
+  position: absolute;
+  z-index: 3;
+}
+
+.identity,
+.vitals,
+.quick-menu button,
+.location-card,
+.action-card,
+.drawer-card,
+.touch-pad {
+  border: 1px solid var(--line);
+  background: var(--dark);
+  color: var(--paper);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.hud-top {
+  left: 18px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.identity {
+  min-width: 210px;
+  padding: 12px 15px;
+  border-radius: 8px;
+}
+
+.identity span {
+  display: block;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.identity strong {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(24px, 3.3vw, 44px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.time-pips {
+  display: flex;
+  gap: 8px;
+}
+
+.time-pip {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 248, 234, 0.22);
+  border-radius: 50%;
+  background: rgba(255, 248, 234, 0.18);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.time-pip.done {
+  background: var(--green);
+}
+
+.time-pip.active {
+  background: var(--gold);
+}
+
+.vitals {
+  right: 18px;
+  top: 68px;
+  max-width: min(520px, calc(100vw - 36px));
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  border-radius: 8px;
+}
+
+.vital {
+  min-height: 32px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.1);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.bar {
+  width: 34px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.22);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  width: var(--value);
+  border-radius: inherit;
+  background: var(--color);
+}
+
+.quick-menu {
+  right: 18px;
+  top: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+.quick-menu button,
+.drawer-close {
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 950;
+}
+
+.quick-menu button:hover,
+.drawer-close:hover,
+.action-card:hover {
+  transform: translateY(-1px);
+}
+
+.location-card {
+  left: 50%;
+  bottom: 124px;
+  width: min(680px, calc(100vw - 36px));
+  min-height: 104px;
+  padding: 13px 15px;
+  border-radius: 8px;
+  transform: translateX(-50%);
+}
+
+.location-card span {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(239, 189, 89, 0.2);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.location-card strong {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(20px, 2.1vw, 30px);
+  line-height: 1.08;
+}
+
+.location-card p {
+  margin: 7px 0 0;
+  color: rgba(255, 248, 234, 0.86);
+  font-size: 14px;
+  line-height: 1.42;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.action-wheel {
+  left: 50%;
+  bottom: 20px;
+  width: min(820px, calc(100vw - 36px));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-card {
+  min-height: 76px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    background 150ms ease;
+}
+
+.action-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.action-card strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.action-card small {
+  color: var(--gold);
+  font-weight: 950;
+}
+
+.action-card p {
+  margin: 5px 0 0;
+  color: rgba(255, 248, 234, 0.78);
+  font-size: 12px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.impact-line {
+  display: none;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.action-card:hover .impact-line,
+.action-card:focus-visible .impact-line {
+  display: flex;
+}
+
+.impact-pill {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 248, 234, 0.14);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.impact-pill.good {
+  color: #bde8d0;
+}
+
+.impact-pill.bad {
+  color: #ffb3a7;
+}
+
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 15, 0.44);
+}
+
+.drawer.open {
+  display: flex;
+}
+
+.drawer-card {
+  position: relative;
+  width: min(520px, calc(100vw - 28px));
+  max-height: min(680px, calc(100svh - 28px));
+  overflow: auto;
+  padding: 18px;
+  border-radius: 8px;
+}
+
+.drawer-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  border: 1px solid rgba(255, 248, 234, 0.22);
+  background: rgba(255, 248, 234, 0.12);
+  color: var(--paper);
+}
+
+.drawer-kicker {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.drawer-card h2 {
+  margin: 6px 48px 12px 0;
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.drawer-card p,
+.drawer-card li {
+  color: rgba(255, 248, 234, 0.86);
+  line-height: 1.55;
+}
+
+.drawer-card ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.touch-pad {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .action-wheel {
+    left: 18px;
+    right: 18px;
+    width: auto;
+    transform: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 720px) {
+  .identity {
+    min-width: 160px;
+  }
+
+  .identity strong {
+    font-size: 26px;
+  }
+
+  .time-pips {
+    display: none;
+  }
+
+  .quick-menu {
+    right: 8px;
+    top: 8px;
+    gap: 5px;
+  }
+
+  .quick-menu button {
+    min-height: 36px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+
+  .hud-top {
+    left: 8px;
+    top: 8px;
+  }
+
+  .vitals {
+    left: 8px;
+    right: 8px;
+    top: 82px;
+    max-width: none;
+    justify-content: flex-start;
+  }
+
+  .location-card {
+    left: 8px;
+    right: 8px;
+    bottom: 284px;
+    width: auto;
+    transform: none;
+  }
+
+  .action-wheel {
+    left: 8px;
+    right: 8px;
+    bottom: 64px;
+    grid-template-columns: 1fr;
+    max-height: 210px;
+    overflow: auto;
+  }
+
+  .touch-pad {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 8;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    padding: 7px;
+    border-radius: 8px;
+  }
+
+  .touch-pad button {
+    min-height: 42px;
+    border: 1px solid rgba(255, 248, 234, 0.22);
+    border-radius: 8px;
+    background: rgba(255, 248, 234, 0.14);
+    color: var(--paper);
+    font-weight: 950;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <main class="game-screen" aria-label="老鼠人">
+      <canvas id="gameCanvas" aria-label="可移动游戏场景"></canvas>
+
+      <section class="hud-top">
+        <div class="identity">
+          <span>老鼠人</span>
+          <strong id="dayLabel">第 1 天 · 早上</strong>
+        </div>
+        <div class="time-pips" id="timePips" aria-label="时间"></div>
+      </section>
+
+      <section class="vitals" id="vitals" aria-label="状态"></section>
+
+      <nav class="quick-menu" aria-label="菜单">
+        <button id="phoneButton" type="button">手机</button>
+        <button id="bagButton" type="button">背包</button>
+        <button id="mapButton" type="button">地图</button>
+        <button id="resetButton" type="button" aria-label="重新开始">↺</button>
+      </nav>
+
+      <section class="location-card" id="locationCard" aria-live="polite">
+        <span id="nearLabel">出租屋</span>
+        <strong id="sceneTitle">手机震了三下</strong>
+        <p id="sceneText"></p>
+      </section>
+
+      <section class="action-wheel" id="actionWheel" aria-label="行动"></section>
+
+      <section class="drawer" id="drawer" aria-hidden="true">
+        <div class="drawer-card">
+          <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭">×</button>
+          <span class="drawer-kicker" id="drawerKicker">背包</span>
+          <h2 id="drawerTitle">随身东西</h2>
+          <div id="drawerBody"></div>
+        </div>
+      </section>
+
+      <div class="touch-pad" aria-label="移动">
+        <button type="button" data-move="up">▲</button>
+        <button type="button" data-move="left">◀</button>
+        <button type="button" data-move="down">▼</button>
+        <button type="button" data-move="right">▶</button>
+      </div>
+    </main>
+
+    <script>
+const canvas = document.querySelector("#gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const els = {
+  dayLabel: document.querySelector("#dayLabel"),
+  timePips: document.querySelector("#timePips"),
+  vitals: document.querySelector("#vitals"),
+  nearLabel: document.querySelector("#nearLabel"),
+  sceneTitle: document.querySelector("#sceneTitle"),
+  sceneText: document.querySelector("#sceneText"),
+  actionWheel: document.querySelector("#actionWheel"),
+  drawer: document.querySelector("#drawer"),
+  drawerKicker: document.querySelector("#drawerKicker"),
+  drawerTitle: document.querySelector("#drawerTitle"),
+  drawerBody: document.querySelector("#drawerBody"),
+  drawerClose: document.querySelector("#drawerClose"),
+  phoneButton: document.querySelector("#phoneButton"),
+  bagButton: document.querySelector("#bagButton"),
+  mapButton: document.querySelector("#mapButton"),
+  resetButton: document.querySelector("#resetButton"),
+};
+
+const TIMES = ["早上", "下午", "晚上", "深夜"];
+const WORLD = { width: 2200, height: 1380 };
+const KEYS = new Set();
+const MOVE_KEYS = {
+  ArrowUp: [0, -1],
+  w: [0, -1],
+  W: [0, -1],
+  ArrowDown: [0, 1],
+  s: [0, 1],
+  S: [0, 1],
+  ArrowLeft: [-1, 0],
+  a: [-1, 0],
+  A: [-1, 0],
+  ArrowRight: [1, 0],
+  d: [1, 0],
+  D: [1, 0],
+};
+
+const LOCATIONS = [
+  { id: "home", name: "出租屋", icon: "▥", x: 450, y: 850, color: "#cf5148" },
+  { id: "roof", name: "屋顶菜园", icon: "✦", x: 710, y: 620, color: "#2f8a78" },
+  { id: "store", name: "便利店", icon: "▣", x: 1460, y: 900, color: "#5d86a0" },
+  { id: "market", name: "菜市场", icon: "▤", x: 1700, y: 680, color: "#efbd59" },
+  { id: "passage", name: "地下通道", icon: "⌁", x: 1120, y: 1010, color: "#8c6aae" },
+];
+
+const STAT_META = {
+  money: { label: "钱", color: "#cf5148", min: -30, max: 150 },
+  energy: { label: "体力", color: "#5d86a0", min: 0, max: 100 },
+  mood: { label: "心情", color: "#efbd59", min: 0, max: 100 },
+  leeway: { label: "回旋", color: "#2f8a78", min: 0, max: 100 },
+  self: { label: "自我", color: "#8c6aae", min: 0, max: 100 },
+  inertia: { label: "惯性", color: "#7b8288", min: 0, max: 100 },
+};
+
+const PLANTS = [
+  { name: "青菜", days: 2, value: 16 },
+  { name: "番茄", days: 3, value: 30 },
+  { name: "花", days: 2, value: 12 },
+  { name: "药草", days: 3, value: 22 },
+  { name: "裂缝种子", days: 4, value: 8 },
+];
+
+const DAY_STORIES = [
+  ["手机震了三下", "店长催早班，妈妈问以后怎么办，陌生号码问屋顶空地还要不要。城市没有停下来等你，但也没有把门关死。"],
+  ["找错钱之后", "错账贴在收银机旁边。你可以补救，也可以谈边界。做错事不等于整个人被判错。"],
+  ["菜市场很吵", "手写价签、塑料袋、鱼腥味和闲话挤在一起。这里的人会评价你，也会告诉你哪里有便宜土。"],
+  ["妈妈来电", "屏幕亮起来的时候，你先看见自己的脸。你很累，但你不是必须立刻把所有问题答完。"],
+  ["暴雨把城市洗歪", "坏天气把路改了一下。屋顶需要照看，地下通道的人却变多了。"],
+  ["有人提起一个小店面", "机会来得突然，你第一反应是我配吗，第二反应是能不能谈条件。"],
+  ["不是结局的那天", "你没有变成另一个人。你还是会怕，但你拥有了更多继续生活的办法。"],
+];
+
+function freshState() {
+  return {
+    day: 1,
+    slot: 0,
+    player: { x: 455, y: 850, target: null, face: 1 },
+    camera: { x: 0, y: 0 },
+    near: "home",
+    selected: "home",
+    finished: false,
+    money: 42,
+    energy: 66,
+    mood: 46,
+    leeway: 34,
+    self: 24,
+    inertia: 28,
+    planting: 0,
+    business: 0,
+    relation: 0,
+    city: 0,
+    meals: 1,
+    seeds: ["青菜", "番茄"],
+    plants: [],
+    done: {},
+    paths: {
+      debt: false,
+      bodyAlarm: false,
+      breakdown: false,
+      narrowLife: false,
+      roofKey: false,
+      roofDelayed: false,
+      momSpace: false,
+      storeMistake: false,
+      shopNegotiation: false,
+    },
+    lessons: ["还没有哪一步能把人生彻底关掉。"],
+    echoes: [],
+    logs: ["你醒来，今天还没有被任何选择毁掉。", "随身有两包种子和一个临期饭团。"],
+    title: DAY_STORIES[0][0],
+    text: DAY_STORIES[0][1],
+  };
+}
+
+let state = freshState();
+let view = { w: 0, h: 0, dpr: 1, scale: 1 };
+let lastTime = 0;
+let spriteReady = false;
+const sprite = new Image();
+sprite.onload = () => {
+  spriteReady = true;
+};
+sprite.src = "data:image/svg+xml;charset=utf-8,%3Csvg%20width%3D%22180%22%20height%3D%22240%22%20viewBox%3D%220%200%20180%20240%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20role%3D%22img%22%20aria-labelledby%3D%22title%20desc%22%3E%0A%20%20%3Ctitle%20id%3D%22title%22%3ERat%20person%20girl%20character%3C%2Ftitle%3E%0A%20%20%3Cdesc%20id%3D%22desc%22%3EA%20stylized%20East%20Asian%20girl%20protagonist%20with%20soft%20rat%20ears%2C%20short%20dark%20hair%2C%20a%20green%20jacket%2C%20canvas%20bag%2C%20and%20sneakers.%3C%2Fdesc%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3Cfilter%20id%3D%22shadow%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22150%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%228%22%20stdDeviation%3D%226%22%20flood-color%3D%22%23172027%22%20flood-opacity%3D%22.22%22%2F%3E%0A%20%20%20%20%3C%2Ffilter%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22skin%22%20x1%3D%2264%22%20y1%3D%2258%22%20x2%3D%22119%22%20y2%3D%22126%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%0A%20%20%20%20%20%20%3Cstop%20stop-color%3D%22%23e0a48c%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c9836f%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22jacket%22%20x1%3D%2253%22%20y1%3D%22120%22%20x2%3D%22125%22%20y2%3D%22198%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%0A%20%20%20%20%20%20%3Cstop%20stop-color%3D%22%233c897e%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231f5f5d%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%0A%20%20%3Cg%20filter%3D%22url(%23shadow)%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M55%2065C45%2039%2028%2032%2015%2042C18%2064%2031%2078%2054%2079L55%2065Z%22%20fill%3D%22%23242b32%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M50%2065C41%2048%2031%2043%2024%2047C28%2059%2037%2067%2052%2070L50%2065Z%22%20fill%3D%22%23d2a08f%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M125%2065C135%2039%20152%2032%20165%2042C162%2064%20149%2078%20126%2079L125%2065Z%22%20fill%3D%22%23242b32%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M130%2065C139%2048%20149%2043%20156%2047C152%2059%20143%2067%20128%2070L130%2065Z%22%20fill%3D%22%23d2a08f%22%2F%3E%0A%0A%20%20%20%20%3Cpath%20d%3D%22M39%2081C36%2040%2058%2022%2091%2021C125%2020%20146%2043%20140%2083C137%20109%20116%20127%2090%20127C63%20127%2042%20107%2039%2081Z%22%20fill%3D%22%2320262d%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M52%2084C48%2056%2064%2038%2091%2038C119%2038%20132%2057%20128%2085C125%20108%20109%20121%2090%20121C69%20121%2055%20108%2052%2084Z%22%20fill%3D%22url(%23skin)%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M50%2076C56%2045%2078%2028%20105%2035C92%2049%2073%2058%2050%2076Z%22%20fill%3D%22%2320262d%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M93%2035C117%2034%20132%2050%20130%2078C118%2061%20104%2050%2086%2047L93%2035Z%22%20fill%3D%22%2320262d%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M43%2083C36%2083%2031%2089%2032%2097C33%20104%2039%20108%2046%20105L43%2083Z%22%20fill%3D%22%23c9836f%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M137%2083C144%2083%20149%2089%20148%2097C147%20104%20141%20108%20134%20105L137%2083Z%22%20fill%3D%22%23c9836f%22%2F%3E%0A%0A%20%20%20%20%3Cpath%20d%3D%22M70%2084C73%2080%2078%2080%2082%2084%22%20stroke%3D%22%23252b31%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M100%2084C104%2080%20109%2080%20112%2084%22%20stroke%3D%22%23252b31%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M88%2088C85%2095%2086%2099%2091%20100%22%20stroke%3D%22%239b5d50%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M78%20107C86%20113%2097%20113%20105%20107%22%20stroke%3D%22%2376483f%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2270%22%20cy%3D%2296%22%20r%3D%225%22%20fill%3D%22%23d99083%22%20opacity%3D%22.72%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22112%22%20cy%3D%2296%22%20r%3D%225%22%20fill%3D%22%23d99083%22%20opacity%3D%22.72%22%2F%3E%0A%0A%20%20%20%20%3Cpath%20d%3D%22M70%20121H111L116%20142C100%20153%2080%20153%2064%20142L70%20121Z%22%20fill%3D%22%23d19a84%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M55%20129C73%20142%20107%20142%20126%20129C138%20146%20143%20172%20139%20205H42C38%20171%2043%20146%2055%20129Z%22%20fill%3D%22url(%23jacket)%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M64%20133C76%20143%20105%20143%20117%20133L111%20205H70L64%20133Z%22%20fill%3D%22%23f3ead7%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M83%20145H98L103%20205H77L83%20145Z%22%20fill%3D%22%232b343d%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M57%20130C38%20145%2029%20163%2026%20187%22%20stroke%3D%22%231f5f5d%22%20stroke-width%3D%2221%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M123%20130C142%20145%20151%20163%20154%20187%22%20stroke%3D%22%231f5f5d%22%20stroke-width%3D%2221%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M27%20187C44%20198%2058%20198%2071%20187%22%20stroke%3D%22%23d19a84%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M153%20187C137%20198%20123%20198%20110%20187%22%20stroke%3D%22%23d19a84%22%20stroke-width%3D%2213%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M57%20142C67%20152%2078%20158%2090%20160C103%20157%20114%20151%20124%20142%22%20stroke%3D%22%23d6ead6%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.75%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M122%20142C133%20157%20135%20180%20132%20205%22%20stroke%3D%22%23123f43%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.36%22%2F%3E%0A%0A%20%20%20%20%3Cpath%20d%3D%22M45%20157C60%20152%2074%20156%2082%20170V211H50C38%20190%2036%20172%2045%20157Z%22%20fill%3D%22%23d6b36b%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M51%20159C60%20155%2070%20158%2076%20170%22%20stroke%3D%22%239c7b44%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M76%20167C64%20158%2057%20145%2056%20130%22%20stroke%3D%22%238f6d3d%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%0A%20%20%20%20%3Cpath%20d%3D%22M66%20203L58%20224H82L87%20203H66Z%22%20fill%3D%22%2328313a%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M97%20203L103%20224H127L115%20203H97Z%22%20fill%3D%22%2328313a%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M55%20224C49%20229%2051%20235%2059%20237H86C91%20231%2089%20226%2082%20224H55Z%22%20fill%3D%22%23f6f1e6%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M101%20224C96%20230%2099%20235%20107%20237H132C137%20231%20134%20226%20126%20224H101Z%22%20fill%3D%22%23f6f1e6%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M57%20230H87M104%20230H134%22%20stroke%3D%22%23cf4e46%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A";
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function resize() {
+  view.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  view.w = canvas.clientWidth;
+  view.h = canvas.clientHeight;
+  canvas.width = Math.floor(view.w * view.dpr);
+  canvas.height = Math.floor(view.h * view.dpr);
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  view.scale = clamp(Math.min(view.w / 980, view.h / 680), 0.72, 1.22);
+}
+
+function worldToScreen(x, y) {
+  return {
+    x: (x - state.camera.x) * view.scale,
+    y: (y - state.camera.y) * view.scale,
+  };
+}
+
+function screenToWorld(x, y) {
+  return {
+    x: x / view.scale + state.camera.x,
+    y: y / view.scale + state.camera.y,
+  };
+}
+
+function updateCamera() {
+  const targetX = state.player.x - view.w / view.scale / 2;
+  const targetY = state.player.y - view.h / view.scale / 2;
+  state.camera.x += (clamp(targetX, 0, WORLD.width - view.w / view.scale) - state.camera.x) * 0.12;
+  state.camera.y += (clamp(targetY, 0, WORLD.height - view.h / view.scale) - state.camera.y) * 0.12;
+}
+
+function nearestLocation() {
+  return LOCATIONS.map((location) => ({
+    ...location,
+    distance: Math.hypot(state.player.x - location.x, state.player.y - location.y),
+  })).sort((a, b) => a.distance - b.distance)[0];
+}
+
+function currentActions() {
+  if (!state.near) return [];
+  const location = state.near;
+  const base = {
+    home: [
+      action("home-eat", "热饭团", "恢复", "吃点东西，身体先知道你在照顾它。", { meals: -1, energy: 18, mood: 5, inertia: -2 }, () => state.meals > 0, "没有食物了"),
+      action("home-sleep", "睡一觉", "身体", "休息不是摆烂，是给明天留一个能用的自己。", { energy: 28, mood: 6, leeway: 2, inertia: -4 }),
+      action("home-phone", "回妈妈", "关系", "不保证她满意，但你不再把生活说成考试。", { mood: -5, relation: 2, self: 5, leeway: 2 }),
+      action("home-collapse", "崩溃五分钟", "自救", "不漂亮，但有效。哭完还是可以洗脸出门。", { mood: 14, self: 6, leeway: 4, energy: -4, inertia: -6 }, () => state.paths.breakdown || state.mood < 36, "还没到需要放下来的时候", "你坐在地上哭得很没章法。五分钟后，问题还在，但你不再把难过误认为失败。"),
+    ],
+    roof: [
+      action("roof-plant", "播种", "种植", "把可能性埋进土里。它不会立刻回答你。", { energy: -10, mood: 5, planting: 2, leeway: 3 }, () => state.seeds.length > 0, "没有种子"),
+      action("roof-water", "浇水", "照看", "叶片立起来的时候，你也跟着立起来一点。", { energy: -12, mood: 6, planting: 2, self: 2, inertia: -2 }, () => state.plants.length > 0, "还没有植物"),
+      action("roof-harvest", "收成", "经营", "小小的收成也是收成。", { mood: 8, business: 1, self: 3 }, () => maturePlants().length > 0, "还没成熟"),
+    ],
+    store: [
+      action("store-work", "上班", "赚钱", "钱是真的，累也是真的。", { money: 24, energy: -24, mood: -8, inertia: 6, city: 1 }),
+      action("store-boundary", "谈边界", "自我", "承认失误，但不把所有脏水都接住。", { mood: -6, self: 10, leeway: 6, inertia: -8, relation: -1 }),
+      action("store-shelf", "研究货架", "经营", "把别人的规则拆成自己的工具。", { energy: -10, mood: -2, business: 3, city: 1, leeway: 2 }),
+      action("store-repair", "补错账", "补救", "不是把自己赔进去，而是把错误拆成能修的几块。", { money: 8, energy: -10, self: 4, leeway: 4, inertia: -3 }, () => state.paths.storeMistake, "还没有需要补的错账", "你把错账重新算了一遍，发现它是一个失误，不是你整个人的判决书。"),
+    ],
+    market: [
+      action("market-stall", "摆小摊", "经营", "卖不完也能认识人。", { money: 18, energy: -18, mood: 3, business: 3, relation: 1, inertia: -2 }),
+      action("market-soil", "买土种子", "补给", "钱会少一点，屋顶会多一点可能。", { money: -12, energy: -8, planting: 2, city: 1, seeds: 2 }),
+      action("market-listen", "听闲话", "城市", "碎纸屑一样的闲话，拼一拼也是地图。", { energy: -6, city: 3, relation: 1, leeway: 4 }),
+      action("market-negotiate", "谈小店条件", "机会", "机会不是门票，有时更像一张可以改写的合同。", { money: -8, energy: -12, business: 5, relation: 3, self: 6, leeway: 8 }, () => state.paths.shopNegotiation, "小店消息还没出现", "你没有一口答应，也没有逃。你问能不能周末合用、能不能押一付一。对方开始认真算账。"),
+    ],
+    passage: [
+      action("passage-flyer", "发传单", "零工", "不体面但来钱快，今天也算办法。", { money: 16, energy: -18, mood: -6, city: 2, inertia: 3 }),
+      action("passage-walk", "多坐一站", "探索", "偏出固定路线，城市会多露一条缝。", { money: -3, energy: -8, mood: 8, city: 3, leeway: 5, inertia: -4 }),
+      action("passage-flower", "放一朵花", "温柔", "不赚钱，但会改变这条路的气味。", { mood: 9, self: 4, relation: 1, leeway: 2 }, () => state.planting > 2 || state.plants.some((p) => p.name === "花"), "还没有花"),
+      action("passage-debt", "接短零工", "补救", "欠钱不是结局，只是今天多一条很累的路。", { money: 22, energy: -22, city: 2, leeway: 3, inertia: -2 }, () => state.paths.debt || state.money < 10, "暂时还不用接这个急活", "你接了地下通道的短零工。钱补回来一点，身体很累，但未来没有关掉。"),
+    ],
+  };
+  return [...specialActions(location), ...(base[location] || [])].filter((item) => !item.once || !state.done[item.id]);
+}
+
+function specialActions(location) {
+  const actions = [];
+
+  if (state.day === 1 && location === "roof") {
+    actions.push(action("day1-roof-key", "看屋顶空地", "新路", "不确定能不能用，但至少先把门打开。", { energy: -9, mood: 6, leeway: 12, self: 4, planting: 1 }, null, "", "铁门很重，推开时发出一点不体面的声音。屋顶没有奇迹，只有旧水桶、晾衣绳和一块没人要的小空地。但没人要也许正好。", { once: true, path: "roofKey" }));
+  }
+
+  if (state.day > 1 && location === "roof" && state.paths.roofDelayed && !state.paths.roofKey) {
+    actions.push(action("late-roof-key", "再问屋顶钥匙", "回旋", "错过的机会没有消失，只是多绕了一天。", { energy: -7, mood: 4, leeway: 9, self: 3, planting: 1 }, null, "", "对方说：我以为你不要了。你说：昨天没赶上，今天还想要。钥匙递过来的时候，你知道自己并没有被昨天淘汰。", { once: true, path: "roofKey" }));
+  }
+
+  if (state.day === 1 && location === "store") {
+    actions.push(action("day1-store-safe", "先去早班", "现实", "保住这一天工资，但屋顶和妈妈的消息会晚一点。", { money: 22, energy: -22, mood: -8, inertia: 6, city: 1 }, null, "", "你站进便利店的冷白灯里。工资到手了，但未回的消息像一枚小石头压在口袋里。", { once: true }));
+  }
+
+  if (state.day === 2 && location === "store") {
+    actions.push(action("day2-mistake", "面对错账", "失误", "承认错账，但不把整个人赔进去。", { money: -8, mood: -8, self: 8, leeway: 8, inertia: -6 }, null, "", "你说：错账可以扣，但额外加班不该变成默认。声音发抖，却没有消失。", { once: true, path: "storeMistake" }));
+  }
+
+  if (state.day === 3 && location === "market") {
+    actions.push(action("day3-auntie", "问阿姨买土", "转弯", "评价可以放走，信息可以留下。", { money: -8, mood: 2, planting: 3, city: 2, relation: 1, self: 3, seeds: 1 }, null, "", "阿姨嘴上说你折腾，手上却给你少算两块，还塞了一包药草种子。有些帮助长得很别扭。", { once: true }));
+  }
+
+  if (state.day === 4 && location === "home") {
+    actions.push(action("day4-mom-invite", "邀请妈妈看屋顶", "家庭", "不是求认可，只是让她看见你不是原地坏掉。", { mood: -4, self: 8, relation: 4, leeway: 5, inertia: -4 }, null, "", "妈妈回了很长的省略号。你不知道她会不会来，但你把自己的生活从解释里拿出来，放到真实地点。", { once: true, path: "momSpace" }));
+    actions.push(action("day4-mom-hang", "先挂掉电话", "边界", "有些电话不是必须立刻接住。", { mood: 10, energy: 4, self: 5, relation: -2, inertia: -3 }, null, "", "你按掉电话，内疚过了一会儿才来，但它没有淹没你。你决定晚点再回。", { once: true }));
+  }
+
+  if (state.day === 5 && location === "roof") {
+    actions.push(action("day5-storm-roof", "冒雨固定植物", "暴雨", "会狼狈，但有些东西值得先护住。", { energy: -24, mood: 5, planting: 4, leeway: 4, self: 4 }, null, "", "鞋里全是水。你没有拯救世界，只是让几株小东西没被风折断。回屋以后，你发现自己也没折断。", { once: true }));
+  }
+
+  if (state.day === 5 && location === "passage") {
+    actions.push(action("day5-rain-stall", "雨天摆小摊", "变通", "坏天气把路改了，地下通道的人变多了。", { money: 24, energy: -18, mood: -2, business: 3, city: 2, leeway: 3 }, null, "", "伞尖滴水，鞋底吱呀。你的小摊不体面，但有人买走两个饭团，还让你站在柱子旁避雨。", { once: true }));
+  }
+
+  if (state.day === 6 && location === "market") {
+    actions.push(action("day6-shop-news", "听见小店消息", "机会", "机会不一定马上抓住，也可以先问条件。", { energy: -6, business: 2, city: 2, leeway: 6 }, null, "", "后巷有一间小铺子要转。租金不低，但没有高到完全不可能。你第一反应是我配吗，第二反应是能不能谈。", { once: true, path: "shopNegotiation" }));
+  }
+
+  if (state.day === 7 && location === "roof") {
+    actions.push(action("day7-count", "清点活下来的东西", "现在", "不急着给自己打分，先看见还在的东西。", { mood: 10, leeway: 8, self: 6, inertia: -5 }, null, "", "你蹲在水桶旁边，数叶子、数花盆、数这几天没有放弃的证据。它们小到不适合炫耀，但足够让你继续。", { once: true }));
+  }
+
+  return actions;
+}
+
+function action(id, title, tag, desc, impact, condition, reason, result, options = {}) {
+  return { id, title, tag, desc, impact, condition, reason, result, ...options };
+}
+
+function maturePlants() {
+  return state.plants.filter((plant) => plant.growth >= plantInfo(plant.name).days);
+}
+
+function plantInfo(name) {
+  return PLANTS.find((plant) => plant.name === name) || PLANTS[0];
+}
+
+function runAction(actionItem) {
+  if (actionItem.condition && !actionItem.condition()) return;
+  if (isBlockedByInertia(actionItem)) return;
+  const before = snapshotState();
+  applyImpact(actionItem.impact);
+  if (actionItem.path) state.paths[actionItem.path] = true;
+  if (actionItem.once) state.done[actionItem.id] = true;
+
+  if (actionItem.id === "roof-plant") {
+    const seed = state.seeds.shift();
+    state.plants.push({ name: seed, growth: 0.25, x: 620 + state.plants.length * 54, y: 660 + (state.plants.length % 2) * 26 });
+    log(`你种下了${seed}。`);
+  } else if (actionItem.id === "roof-water") {
+    state.plants.forEach((plant) => {
+      plant.growth += 0.8;
+    });
+    log("你照看了屋顶植物。");
+  } else if (actionItem.id === "roof-harvest") {
+    const ready = maturePlants();
+    let money = 0;
+    ready.forEach((plant) => {
+      money += plantInfo(plant.name).value;
+    });
+    state.money += money;
+    state.plants = state.plants.filter((plant) => plant.growth < plantInfo(plant.name).days);
+    log(`屋顶收成换来 ${money} 块钱。`);
+  } else if (actionItem.id === "day5-storm-roof") {
+    state.plants.forEach((plant) => {
+      plant.growth += 0.7;
+    });
+    log("暴雨里，植物被你绑住了。");
+  } else {
+    log(`${actionItem.title}：${actionItem.desc}`);
+  }
+
+  state.title = actionItem.title;
+  state.text = actionItem.result || actionItem.desc;
+  processConsequences(actionItem, before);
+  addEcho(actionItem.title, actionItem.impact);
+  spendTime();
+  renderUI();
+}
+
+function isBlockedByInertia(actionItem) {
+  if (state.inertia < 74 || state.self >= 42) return false;
+  return !["恢复", "身体", "自救", "探索", "边界"].includes(actionItem.tag);
+}
+
+function snapshotState() {
+  return {
+    money: state.money,
+    energy: state.energy,
+    mood: state.mood,
+    leeway: state.leeway,
+    self: state.self,
+    inertia: state.inertia,
+  };
+}
+
+function processConsequences(actionItem, before) {
+  const negative = Object.entries(actionItem.impact).filter(([key, value]) => value < 0 && STAT_META[key]);
+  if (negative.length) {
+    state.leeway = clamp(state.leeway + 1, STAT_META.leeway.min, STAT_META.leeway.max);
+    rememberLesson(`「${actionItem.title}」有代价，但它也留下了经验：下次你会多一个转弯办法。`);
+  }
+
+  if (state.money < 0 && !state.paths.debt) {
+    state.paths.debt = true;
+    state.leeway = clamp(state.leeway + 4, STAT_META.leeway.min, STAT_META.leeway.max);
+    rememberLesson("欠钱没有触发失败结局，地下通道的短零工和谈条件路线开启了。");
+    log("你欠了一点钱，但游戏没有结束。");
+  }
+
+  if (state.energy <= 18 && !state.paths.bodyAlarm) {
+    state.paths.bodyAlarm = true;
+    state.self = clamp(state.self + 2, STAT_META.self.min, STAT_META.self.max);
+    rememberLesson("身体开始报警。休息不是退步，是把明天留住。");
+    log("身体报警，恢复行动变得重要。");
+  }
+
+  if (state.mood <= 24 && !state.paths.breakdown) {
+    state.paths.breakdown = true;
+    state.leeway = clamp(state.leeway + 3, STAT_META.leeway.min, STAT_META.leeway.max);
+    rememberLesson("心情掉到底时，崩溃五分钟也会成为补救行动。");
+    log("你可以在出租屋允许自己崩溃五分钟。");
+  }
+
+  if (state.inertia >= 68 && !state.paths.narrowLife) {
+    state.paths.narrowLife = true;
+    rememberLesson("生活惯性正在收窄选择。偏航、睡觉、说不，都能重新打开门缝。");
+    log("生活惯性变重，选择开始变窄。");
+  }
+
+  if (before.energy > 18 && state.energy <= 18) {
+    state.title = "身体先替你按了暂停";
+  }
+}
+
+function rememberLesson(text) {
+  state.lessons.unshift(text);
+  state.lessons = state.lessons.slice(0, 8);
+}
+
+function addEcho(title, impact) {
+  state.echoes.unshift({
+    title,
+    impact,
+    x: state.player.x,
+    y: state.player.y - 120,
+    life: 1,
+  });
+  state.echoes = state.echoes.slice(0, 5);
+}
+
+function applyImpact(impact) {
+  Object.entries(impact).forEach(([key, value]) => {
+    if (key === "seeds") {
+      for (let i = 0; i < value; i += 1) state.seeds.push(PLANTS[(state.day + state.seeds.length + i) % PLANTS.length].name);
+      return;
+    }
+    if (key === "meals") {
+      state.meals = Math.max(0, state.meals + value);
+      return;
+    }
+    if (STAT_META[key]) {
+      state[key] = clamp(state[key] + value, STAT_META[key].min, STAT_META[key].max);
+      return;
+    }
+    state[key] = Math.max(0, (state[key] || 0) + value);
+  });
+}
+
+function spendTime() {
+  state.slot += 1;
+  if (state.slot >= TIMES.length) {
+    state.slot = 0;
+    endOfDayConsequences();
+    growPlants();
+    state.day += 1;
+    if (state.day > 7) {
+      state.day = 7;
+      state.finished = true;
+      state.title = endingTitle();
+      state.text = "这不是成功或失败的判定，只是你现在拥有的生活形状。";
+      openDrawer("结算", state.title, endingBody());
+      return;
+    }
+    state.energy = clamp(state.energy + 12, 0, 100);
+    state.mood = clamp(state.mood + 3, 0, 100);
+    state.title = DAY_STORIES[state.day - 1][0];
+    state.text = DAY_STORIES[state.day - 1][1];
+    log(`第 ${state.day} 天开始了。`);
+  }
+}
+
+function endOfDayConsequences() {
+  if (state.day === 1 && !state.paths.roofKey) {
+    state.paths.roofDelayed = true;
+    state.leeway = clamp(state.leeway - 2, STAT_META.leeway.min, STAT_META.leeway.max);
+    rememberLesson("你今天没去屋顶，空地没有消失，只是变成明天还要再问一次。");
+    log("错过屋顶不是永久错过。");
+  }
+
+  if (state.day === 2 && !state.paths.storeMistake) {
+    state.paths.storeMistake = true;
+    state.inertia = clamp(state.inertia + 4, STAT_META.inertia.min, STAT_META.inertia.max);
+    rememberLesson("错账没有处理完，它会变成之后可以补救的一件事，而不是失败结局。");
+    log("错账留到了后面，但还可以修。");
+  }
+
+  if (state.day === 4 && !state.paths.momSpace) {
+    state.self = clamp(state.self + 2, STAT_META.self.min, STAT_META.self.max);
+    rememberLesson("你没有和妈妈和解，但你也没有因此失去继续生活的资格。");
+    log("家庭问题没有结案，生活也没有停。");
+  }
+
+  if (state.day === 5 && state.plants.length > 0) {
+    state.plants.forEach((plant) => {
+      plant.growth = Math.max(0, plant.growth - 0.25);
+    });
+    rememberLesson("暴雨压弯叶子，但根还在。损失不是归零。");
+    log("暴雨让植物受损，但没有死光。");
+  }
+}
+
+function growPlants() {
+  state.plants.forEach((plant) => {
+    plant.growth += 0.55;
+  });
+}
+
+function log(text) {
+  state.logs.unshift(text);
+  state.logs = state.logs.slice(0, 4);
+}
+
+function endingTitle() {
+  if (state.business >= 8) return "小店面还没开张，但门已经能谈";
+  if (state.planting >= 8) return "钱没有很多，但屋顶真的长出来了";
+  if (state.self >= 48) return "你还在害怕，但已经会给自己留门";
+  return "你没有变成理想中的大人，但你开始像自己";
+}
+
+function endingBody() {
+  return `
+    <p>${state.text}</p>
+    <ul>
+      <li>钱：${state.money}，体力：${state.energy}，回旋余地：${state.leeway}</li>
+      <li>种植 ${state.planting} / 经营 ${state.business} / 关系 ${state.relation} / 城市 ${state.city}</li>
+      <li>开启路线：${openedPaths().join("、") || "还很少，但门没有关"}</li>
+      <li>最近经验：${state.lessons.slice(0, 3).join(" / ")}</li>
+      <li>人生不是单线程惩罚系统。错了，也可以从这里继续。</li>
+    </ul>
+  `;
+}
+
+function renderUI() {
+  const near = LOCATIONS.find((location) => location.id === state.near);
+  els.dayLabel.textContent = `第 ${state.day} 天 · ${TIMES[state.slot]}`;
+  els.nearLabel.textContent = near ? near.name : "城市路上";
+  els.sceneTitle.textContent = state.title;
+  els.sceneText.textContent = state.text;
+
+  els.timePips.innerHTML = TIMES.map((_, index) => {
+    const cls = index < state.slot ? "done" : index === state.slot ? "active" : "";
+    return `<span class="time-pip ${cls}"></span>`;
+  }).join("");
+
+  const visibleStats = ["money", "energy", "mood", "leeway"];
+  els.vitals.innerHTML = visibleStats.map((key) => {
+    const meta = STAT_META[key];
+    const pct = clamp(((state[key] - meta.min) / (meta.max - meta.min)) * 100, 0, 100);
+    return `
+      <div class="vital">
+        <span>${meta.label}</span>
+        <span class="bar"><span style="--value:${pct}%; --color:${meta.color}"></span></span>
+        <span>${state[key]}</span>
+      </div>
+    `;
+  }).join("");
+
+  els.actionWheel.innerHTML = currentActions().map((item, index) => {
+    const blockedByCondition = item.condition && !item.condition();
+    const blockedByInertia = isBlockedByInertia(item);
+    const disabled = blockedByCondition || blockedByInertia;
+    const desc = blockedByCondition ? item.reason : blockedByInertia ? "生活惯性太重。先做一次恢复、探索、边界或自救，把门缝推开。" : item.desc;
+    return `
+      <button class="action-card" type="button" data-action="${index}" ${disabled ? "disabled" : ""}>
+        <strong><span>${item.title}</span><small>${item.tag}</small></strong>
+        <p>${desc}</p>
+        <span class="impact-line">${impactPills(item.impact)}</span>
+      </button>
+    `;
+  }).join("");
+
+  els.actionWheel.querySelectorAll("[data-action]").forEach((button) => {
+    button.addEventListener("click", () => runAction(currentActions()[Number(button.dataset.action)]));
+  });
+
+}
+
+function impactPills(impact) {
+  const labels = { money: "钱", energy: "体力", mood: "心情", leeway: "回旋", self: "自我", inertia: "惯性", planting: "种植", business: "经营", relation: "关系", city: "城市", seeds: "种子", meals: "食物" };
+  return Object.entries(impact).filter(([, value]) => value).map(([key, value]) => {
+    const cls = value > 0 ? "good" : "bad";
+    const sign = value > 0 ? "+" : "";
+    return `<span class="impact-pill ${cls}">${labels[key] || key}${sign}${value}</span>`;
+  }).join("");
+}
+
+function quickPlant() {
+  state.selected = "roof";
+  state.player.target = { x: 710, y: 620 };
+  log("你朝屋顶菜园走去。");
+  renderUI();
+}
+
+function openDrawer(kicker, title, body) {
+  els.drawerKicker.textContent = kicker;
+  els.drawerTitle.textContent = title;
+  els.drawerBody.innerHTML = body;
+  els.drawer.classList.add("open");
+  els.drawer.setAttribute("aria-hidden", "false");
+}
+
+function closeDrawer() {
+  els.drawer.classList.remove("open");
+  els.drawer.setAttribute("aria-hidden", "true");
+}
+
+function openPhone() {
+  openDrawer("手机", "未读消息", `
+    <ul>
+      <li>店长：${state.paths.storeMistake ? "错账的事还可以再算，你今天别躲。" : "今天别迟到。"}</li>
+      <li>妈妈：${state.paths.momSpace ? "你说的那个屋顶，真的能种东西吗？" : "你到底有没有想清楚以后怎么办？"}</li>
+      <li>陌生号码：${state.paths.roofKey ? "屋顶钥匙你先拿着，别把门弄坏。" : state.paths.roofDelayed ? "屋顶还没给别人，你明天也可以问。" : "屋顶那块空地，你还要不要？"}</li>
+      <li>自己：选错不是归零。今天只要继续一小步。</li>
+    </ul>
+  `);
+}
+
+function openBag() {
+  openDrawer("背包", "随身东西", `
+    <ul>
+      <li>种子：${state.seeds.length ? state.seeds.join("、") : "没有种子"}</li>
+      <li>食物：${state.meals}</li>
+      <li>屋顶植物：${state.plants.length ? state.plants.map((p) => `${p.name} ${Math.round((p.growth / plantInfo(p.name).days) * 100)}%`).join("、") : "还没有真正扎根"}</li>
+      <li>开启路线：${openedPaths().join("、") || "暂时还没有"}</li>
+      <li>经验碎片：${state.lessons.slice(0, 4).join(" / ")}</li>
+    </ul>
+  `);
+}
+
+function openMap() {
+  openDrawer("地图", "城市缝隙", `
+    <ul>
+      ${LOCATIONS.map((location) => `<li>${location.icon} ${location.name}</li>`).join("")}
+      <li>回旋余地 ${state.leeway}：${state.leeway >= 55 ? "你已经有不少重新调整的办法。" : "还可以通过探索、边界和照顾自己慢慢种出来。"}</li>
+      <li>生活惯性 ${state.inertia}：${state.inertia >= 68 ? "路开始变窄，但恢复和偏航能打开它。" : "还没有把你锁住。"}</li>
+    </ul>
+  `);
+}
+
+function openedPaths() {
+  const names = {
+    debt: "短零工补债",
+    bodyAlarm: "照顾身体",
+    breakdown: "崩溃五分钟",
+    narrowLife: "打破惯性",
+    roofKey: "屋顶空地",
+    roofDelayed: "错过后再问",
+    momSpace: "家庭边界",
+    storeMistake: "错账补救",
+    shopNegotiation: "小店谈判",
+  };
+  return Object.entries(state.paths).filter(([, value]) => value).map(([key]) => names[key]);
+}
+
+function resetGame() {
+  state = freshState();
+  closeDrawer();
+  renderUI();
+}
+
+function update(delta) {
+  let dx = 0;
+  let dy = 0;
+  KEYS.forEach((key) => {
+    if (MOVE_KEYS[key]) {
+      dx += MOVE_KEYS[key][0];
+      dy += MOVE_KEYS[key][1];
+    }
+  });
+
+  if (dx || dy) {
+    state.player.target = null;
+    const len = Math.hypot(dx, dy) || 1;
+    movePlayer((dx / len) * 260 * delta, (dy / len) * 260 * delta);
+  } else if (state.player.target) {
+    const tx = state.player.target.x - state.player.x;
+    const ty = state.player.target.y - state.player.y;
+    const dist = Math.hypot(tx, ty);
+    if (dist < 8) {
+      state.player.x = state.player.target.x;
+      state.player.y = state.player.target.y;
+      state.player.target = null;
+    } else {
+      movePlayer((tx / dist) * 230 * delta, (ty / dist) * 230 * delta);
+    }
+  }
+
+  const nearest = nearestLocation();
+  const nextNear = nearest.distance < 140 ? nearest.id : null;
+  if (nextNear !== state.near) {
+    state.near = nextNear;
+    if (nextNear) {
+      state.selected = nextNear;
+      log(`来到${nearest.name}附近。`);
+    }
+    renderUI();
+  }
+
+  state.echoes.forEach((echo) => {
+    echo.life -= delta * 0.34;
+    echo.y -= delta * 18;
+  });
+  state.echoes = state.echoes.filter((echo) => echo.life > 0);
+
+  updateCamera();
+}
+
+function movePlayer(dx, dy) {
+  const oldX = state.player.x;
+  state.player.x = clamp(state.player.x + dx, 120, WORLD.width - 120);
+  state.player.y = clamp(state.player.y + dy, 220, WORLD.height - 120);
+  if (Math.abs(state.player.x - oldX) > 1) state.player.face = state.player.x > oldX ? 1 : -1;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, view.w, view.h);
+  ctx.save();
+  ctx.scale(view.scale, view.scale);
+  ctx.translate(-state.camera.x, -state.camera.y);
+
+  drawWorld();
+  drawPlants();
+  drawLocations();
+  drawCharacter();
+  drawEchoes();
+
+  ctx.restore();
+}
+
+function drawWorld() {
+  const sky = ctx.createLinearGradient(0, 0, 0, WORLD.height);
+  sky.addColorStop(0, "#8ebcc0");
+  sky.addColorStop(0.45, "#eec997");
+  sky.addColorStop(1, "#26313a");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+
+  drawBuildings();
+  drawRoof();
+  drawStreet();
+  drawRoom(310, 700, "出租屋", "#cf5148");
+  drawShop(1350, 760, "便利店", "#5d86a0");
+  drawMarket(1580, 550);
+  drawPassage(960, 930);
+}
+
+function drawBuildings() {
+  const colors = ["#45535f", "#5f6d76", "#3f4b57", "#67727b", "#4f5f68"];
+  for (let i = 0; i < 12; i += 1) {
+    const x = 80 + i * 180;
+    const h = 360 + ((i * 97) % 260);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(x, 190 + (i % 3) * 28, 120 + (i % 4) * 22, h);
+    ctx.fillStyle = i % 2 ? "#f1c35e" : "#d7e5dc";
+    for (let y = 240; y < 190 + h; y += 72) {
+      ctx.fillRect(x + 24, y, 72, 10);
+    }
+  }
+}
+
+function drawRoof() {
+  ctx.fillStyle = "#2b343d";
+  pathPoly([[130, 720], [1160, 560], [2110, 860], [760, 1260]]);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.18)";
+  ctx.lineWidth = 8;
+  for (let i = 0; i < 7; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(170 + i * 230, 746 - i * 14);
+    ctx.lineTo(770 + i * 220, 1240 - i * 60);
+    ctx.stroke();
+  }
+}
+
+function drawStreet() {
+  ctx.fillStyle = "#202830";
+  pathPoly([[0, 1060], [800, 960], [2200, 1120], [2200, 1380], [0, 1380]]);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(239,189,89,.28)";
+  ctx.lineWidth = 5;
+  ctx.setLineDash([38, 28]);
+  ctx.beginPath();
+  ctx.moveTo(0, 1190);
+  ctx.lineTo(2200, 1280);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawRoom(x, y, label, color) {
+  ctx.fillStyle = "#f5e2c9";
+  roundRect(x, y, 250, 180, 8);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, 250, 28);
+  drawSign(x + 38, y - 48, label, color);
+  ctx.fillStyle = "#3a4650";
+  ctx.fillRect(x + 38, y + 62, 70, 100);
+  ctx.fillStyle = "#91a6a0";
+  ctx.fillRect(x + 140, y + 58, 74, 42);
+}
+
+function drawShop(x, y, label, color) {
+  ctx.fillStyle = "#edf2e8";
+  roundRect(x, y, 280, 170, 8);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, 280, 45);
+  ctx.fillStyle = "#fff8ea";
+  ctx.font = "900 28px sans-serif";
+  ctx.fillText(label, x + 75, y + 33);
+  ctx.fillStyle = "#35414b";
+  ctx.fillRect(x + 34, y + 72, 70, 78);
+  ctx.fillStyle = "#f0bd59";
+  ctx.fillRect(x + 140, y + 76, 92, 38);
+  drawSign(x + 72, y - 52, label, color);
+}
+
+function drawMarket(x, y) {
+  const stalls = [["#cf5148", "菜"], ["#efbd59", "土"], ["#2f8a78", "花"]];
+  stalls.forEach(([color, text], i) => {
+    const sx = x + i * 135;
+    ctx.fillStyle = "#f7e8cc";
+    roundRect(sx, y + 80, 112, 92, 8);
+    ctx.fill();
+    ctx.fillStyle = color;
+    pathPoly([[sx - 8, y + 80], [sx + 120, y + 80], [sx + 96, y + 38], [sx + 20, y + 38]]);
+    ctx.fill();
+    ctx.fillStyle = "#fff8ea";
+    ctx.font = "900 24px sans-serif";
+    ctx.fillText(text, sx + 44, y + 70);
+  });
+  drawSign(x + 124, y - 18, "菜市场", "#efbd59");
+}
+
+function drawPassage(x, y) {
+  ctx.fillStyle = "#141b22";
+  roundRect(x, y, 320, 150, 20);
+  ctx.fill();
+  ctx.fillStyle = "#2d3740";
+  roundRect(x + 32, y + 28, 256, 92, 18);
+  ctx.fill();
+  ctx.fillStyle = "#f0bd59";
+  ctx.fillRect(x + 54, y + 68, 210, 10);
+  drawSign(x + 72, y - 50, "地下通道", "#8c6aae");
+}
+
+function drawPlants() {
+  state.plants.forEach((plant) => {
+    const info = plantInfo(plant.name);
+    const scale = clamp(plant.growth / info.days, 0.25, 1.2);
+    ctx.save();
+    ctx.translate(plant.x, plant.y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#8e6b54";
+    roundRect(-16, -8, 32, 22, 5);
+    ctx.fill();
+    ctx.strokeStyle = "#315b42";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(0, -52);
+    ctx.stroke();
+    ctx.fillStyle = plant.name === "花" ? "#efbd59" : plant.name === "番茄" ? "#cf5148" : "#5aa465";
+    ctx.beginPath();
+    ctx.ellipse(-14, -32, 14, 8, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(14, -38, 14, 8, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(0, -56, 12, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawLocations() {
+  LOCATIONS.forEach((location) => {
+    const near = state.near === location.id;
+    ctx.save();
+    ctx.translate(location.x, location.y);
+    ctx.fillStyle = near ? "rgba(239,189,89,.28)" : "rgba(255,248,234,.08)";
+    ctx.beginPath();
+    ctx.arc(0, 0, near ? 78 : 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = location.color;
+    ctx.lineWidth = near ? 7 : 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, near ? 42 : 20, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = near ? "#fff8ea" : "rgba(255,248,234,.78)";
+    ctx.font = near ? "900 18px sans-serif" : "900 17px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(near ? location.name : location.icon, 0, near ? -58 : 6);
+    ctx.restore();
+  });
+}
+
+function drawCharacter() {
+  const { x, y, face } = state.player;
+  ctx.save();
+  ctx.translate(x, y);
+  if (state.leeway > 46) {
+    ctx.strokeStyle = `rgba(47, 138, 120, ${clamp(state.leeway / 150, 0.25, 0.7)})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(0, -48, 62, 92, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(0,0,0,.26)";
+  ctx.beginPath();
+  ctx.ellipse(0, 18, 42, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.scale(face, 1);
+  if (spriteReady) {
+    ctx.drawImage(sprite, -47, -132, 94, 126);
+  } else {
+    ctx.fillStyle = "#2f8a78";
+    roundRect(-22, -72, 44, 68, 12);
+    ctx.fill();
+    ctx.fillStyle = "#d49a84";
+    ctx.beginPath();
+    ctx.arc(0, -92, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawEchoes() {
+  state.echoes.forEach((echo) => {
+    ctx.save();
+    ctx.globalAlpha = clamp(echo.life, 0, 1);
+    ctx.translate(echo.x, echo.y);
+    const hasCost = Object.values(echo.impact).some((value) => value < 0);
+    ctx.fillStyle = hasCost ? "rgba(207,81,72,.88)" : "rgba(47,138,120,.88)";
+    roundRect(-82, -24, 164, 42, 8);
+    ctx.fill();
+    ctx.fillStyle = "#fff8ea";
+    ctx.font = "900 16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(hasCost ? "有代价，也有回旋" : "多了一条路", 0, 2);
+    ctx.restore();
+  });
+}
+
+function drawSign(x, y, text, color) {
+  ctx.fillStyle = color;
+  roundRect(x, y, 150, 38, 8);
+  ctx.fill();
+  ctx.fillStyle = "#fff8ea";
+  ctx.font = "900 20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(text, x + 75, y + 25);
+}
+
+function pathPoly(points) {
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  points.slice(1).forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.closePath();
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function tick(time) {
+  const delta = Math.min(0.035, (time - lastTime) / 1000 || 0.016);
+  lastTime = time;
+  update(delta);
+  draw();
+  requestAnimationFrame(tick);
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  const rect = canvas.getBoundingClientRect();
+  const point = screenToWorld(event.clientX - rect.left, event.clientY - rect.top);
+  state.player.target = { x: point.x, y: point.y };
+});
+
+window.addEventListener("keydown", (event) => {
+  if (!MOVE_KEYS[event.key]) return;
+  event.preventDefault();
+  KEYS.add(event.key);
+});
+
+window.addEventListener("keyup", (event) => {
+  KEYS.delete(event.key);
+});
+
+document.querySelectorAll("[data-move]").forEach((button) => {
+  const dir = button.dataset.move;
+  const key = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" }[dir];
+  button.addEventListener("pointerdown", () => KEYS.add(key));
+  button.addEventListener("pointerup", () => KEYS.delete(key));
+  button.addEventListener("pointercancel", () => KEYS.delete(key));
+  button.addEventListener("pointerleave", () => KEYS.delete(key));
+});
+
+els.phoneButton.addEventListener("click", openPhone);
+els.bagButton.addEventListener("click", openBag);
+els.mapButton.addEventListener("click", openMap);
+els.drawerClose.addEventListener("click", closeDrawer);
+els.drawer.addEventListener("click", (event) => {
+  if (event.target === els.drawer) closeDrawer();
+});
+els.resetButton.addEventListener("click", resetGame);
+window.addEventListener("resize", resize);
+
+resize();
+renderUI();
+requestAnimationFrame(tick);
+
+    </script>
+  </body>
+</html>
